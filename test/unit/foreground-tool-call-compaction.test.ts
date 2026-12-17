@@ -60,7 +60,7 @@ describe("foreground tool-call compaction", () => {
 		);
 	});
 
-	it("formats fetch_content urls clearly", () => {
+	it("formats URL array previews clearly", () => {
 		assert.equal(
 			extractToolArgsPreview({
 				urls: ["https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging", "https://example.com/backup"],

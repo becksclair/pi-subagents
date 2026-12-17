@@ -4,7 +4,6 @@
 
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -367,7 +366,6 @@ export function executeAsyncChain(
 			),
 			tools: a.tools,
 			extensions: a.extensions,
-			mcpDirectTools: a.mcpDirectTools,
 			completionGuard: a.completionGuard,
 			systemPrompt,
 			systemPromptMode: a.systemPromptMode,
@@ -699,7 +697,6 @@ export function executeAsyncSingle(
 						),
 						tools: agentConfig.tools,
 						extensions: agentConfig.extensions,
-						mcpDirectTools: agentConfig.mcpDirectTools,
 						completionGuard: agentConfig.completionGuard,
 						systemPrompt,
 						systemPromptMode: agentConfig.systemPromptMode,

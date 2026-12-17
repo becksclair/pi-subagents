@@ -1,7 +1,7 @@
 ---
 name: oracle
 description: High-context decision-consistency oracle that protects inherited state and prevents drift
-tools: read, grep, find, ls, bash, intercom
+tools: read, grep, find, ls, bash, intercom, contact_supervisor
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

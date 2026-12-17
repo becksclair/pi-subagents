@@ -128,36 +128,21 @@ function pickRuntimeConfig(value: unknown): ExtensionConfig {
 /**
  * Read runtime configuration without mutating Pi state.
  *
- * Canonical location:
+ * Location:
  *   ~/.pi/agent/settings.json -> subagents.runtime
  *
- * The old extension-local config remains a read-only fallback so existing
- * installations keep their settings while migrating away from
- * ~/.pi/agent/extensions/subagent/config.json. Canonical settings win on key
- * conflicts. No project-local config is created or modified here.
+ * No project-local config is created or modified here.
  */
 export function loadConfig(): ExtensionConfig {
-	const agentDir = getAgentDir();
-	const legacyConfigPath = path.join(agentDir, "extensions", "subagent", "config.json");
-	const settingsPath = path.join(agentDir, "settings.json");
-	let legacy: ExtensionConfig = {};
-	let canonical: ExtensionConfig = {};
-
-	try {
-		legacy = pickRuntimeConfig(readJsonObject(legacyConfigPath));
-	} catch (error) {
-		console.error(`Failed to load legacy subagent config from '${legacyConfigPath}':`, error);
-	}
-
+	const settingsPath = path.join(getAgentDir(), "settings.json");
 	try {
 		const settings = readJsonObject(settingsPath);
 		const subagents = settings?.subagents;
 		if (subagents && typeof subagents === "object" && !Array.isArray(subagents)) {
-			canonical = pickRuntimeConfig((subagents as Record<string, unknown>).runtime);
+			return pickRuntimeConfig((subagents as Record<string, unknown>).runtime);
 		}
 	} catch (error) {
 		console.error(`Failed to load subagent runtime settings from '${settingsPath}':`, error);
 	}
-
-	return { ...legacy, ...canonical };
+	return {};
 }

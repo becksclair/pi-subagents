@@ -45,7 +45,6 @@ export interface BuiltinAgentOverrideBase {
 	systemPrompt: string;
 	skills?: string[];
 	tools?: string[];
-	mcpDirectTools?: string[];
 	completionGuard?: boolean;
 }
 
@@ -76,7 +75,6 @@ export interface AgentConfig {
 	packageName?: string;
 	description: string;
 	tools?: string[];
-	mcpDirectTools?: string[];
 	model?: string;
 	fallbackModels?: string[];
 	thinking?: string;
@@ -155,28 +153,29 @@ function getUserChainDir(): string {
 	return path.join(getAgentDir(), "chains");
 }
 
-function splitToolList(rawTools: string[] | undefined): { tools?: string[]; mcpDirectTools?: string[] } {
-	const mcpDirectTools: string[] = [];
-	const tools: string[] = [];
-	for (const tool of rawTools ?? []) {
-		if (tool.startsWith("mcp:")) {
-			mcpDirectTools.push(tool.slice(4));
-		} else {
-			tools.push(tool);
-		}
-	}
-	return {
-		...(tools.length > 0 ? { tools } : {}),
-		...(mcpDirectTools.length > 0 ? { mcpDirectTools } : {}),
-	};
+/**
+ * Normalize agent tool references for Pi 1.10.
+ *
+ * Pi 1.10's native MCP tools are named `mcp__<server>__<tool>`. Accept the
+ * older `mcp:<server>/<tool>` shorthand from agent frontmatter/config and
+ * rewrite it to that canonical name without inspecting any MCP cache.
+ */
+export function normalizeAgentToolName(tool: string): string {
+	const trimmed = tool.trim();
+	if (!trimmed.startsWith("mcp:")) return trimmed;
+	const spec = trimmed.slice(4);
+	const slash = spec.indexOf("/");
+	if (slash <= 0 || slash === spec.length - 1) return trimmed;
+	return `mcp__${spec.slice(0, slash)}__${spec.slice(slash + 1)}`.replace(/[^A-Za-z0-9_]/g, "_");
 }
 
-function joinToolList(config: Pick<AgentConfig, "tools" | "mcpDirectTools">): string[] | undefined {
-	const joined = [
-		...(config.tools ?? []),
-		...(config.mcpDirectTools ?? []).map((tool) => `mcp:${tool}`),
-	];
-	return joined.length > 0 ? joined : undefined;
+function normalizeToolList(rawTools: string[] | undefined): string[] | undefined {
+	const normalized = (rawTools ?? []).map(normalizeAgentToolName).filter(Boolean);
+	return normalized.length > 0 ? [...new Set(normalized)] : undefined;
+}
+
+function joinToolList(config: Pick<AgentConfig, "tools">): string[] | undefined {
+	return config.tools && config.tools.length > 0 ? [...config.tools] : undefined;
 }
 
 function arraysEqual(a: string[] | undefined, b: string[] | undefined): boolean {
@@ -202,7 +201,6 @@ function cloneOverrideBase(agent: AgentConfig): BuiltinAgentOverrideBase {
 		systemPrompt: agent.systemPrompt,
 		skills: agent.skills ? [...agent.skills] : undefined,
 		tools: agent.tools ? [...agent.tools] : undefined,
-		mcpDirectTools: agent.mcpDirectTools ? [...agent.mcpDirectTools] : undefined,
 		completionGuard: agent.completionGuard,
 	};
 }
@@ -466,9 +464,7 @@ function applyBuiltinOverride(
 	if (override.systemPrompt !== undefined) next.systemPrompt = override.systemPrompt;
 	if (override.skills !== undefined) next.skills = override.skills === false ? undefined : [...override.skills];
 	if (override.tools !== undefined) {
-		const { tools, mcpDirectTools } = splitToolList(override.tools === false ? [] : override.tools);
-		next.tools = tools;
-		next.mcpDirectTools = mcpDirectTools;
+		next.tools = normalizeToolList(override.tools === false ? [] : override.tools);
 	}
 	if (override.completionGuard !== undefined) next.completionGuard = override.completionGuard;
 
@@ -510,7 +506,7 @@ function applyBuiltinOverrides(
 
 export function buildBuiltinOverrideConfig(
 	base: BuiltinAgentOverrideBase,
-	draft: Pick<AgentConfig, "model" | "fallbackModels" | "thinking" | "systemPromptMode" | "inheritProjectContext" | "inheritSkills" | "defaultContext" | "disabled" | "systemPrompt" | "skills" | "tools" | "mcpDirectTools" | "completionGuard">,
+	draft: Pick<AgentConfig, "model" | "fallbackModels" | "thinking" | "systemPromptMode" | "inheritProjectContext" | "inheritSkills" | "defaultContext" | "disabled" | "systemPrompt" | "skills" | "tools" | "completionGuard">,
 ): BuiltinAgentOverrideConfig | undefined {
 	const override: BuiltinAgentOverrideConfig = {};
 
@@ -645,17 +641,7 @@ function loadAgentsFromDir(dir: string, source: AgentSource, options: { recursiv
 			.map((t) => t.trim())
 			.filter(Boolean);
 
-		const mcpDirectTools: string[] = [];
-		const tools: string[] = [];
-		if (rawTools) {
-			for (const tool of rawTools) {
-				if (tool.startsWith("mcp:")) {
-					mcpDirectTools.push(tool.slice(4));
-				} else {
-					tools.push(tool);
-				}
-			}
-		}
+		const tools = normalizeToolList(rawTools);
 
 		const defaultReads = frontmatter.defaultReads
 			?.split(",")
@@ -717,8 +703,7 @@ function loadAgentsFromDir(dir: string, source: AgentSource, options: { recursiv
 			localName,
 			packageName,
 			description: frontmatter.description,
-			tools: tools.length > 0 ? tools : undefined,
-			mcpDirectTools: mcpDirectTools.length > 0 ? mcpDirectTools : undefined,
+			tools,
 			model: frontmatter.model,
 			fallbackModels: fallbackModels && fallbackModels.length > 0 ? fallbackModels : undefined,
 			thinking: frontmatter.thinking,

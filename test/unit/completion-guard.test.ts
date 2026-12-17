@@ -64,7 +64,7 @@ test("omitted, empty, bash, unknown, write, and MCP tool capabilities stay conse
 	assert.equal(evaluateCompletionMutationGuard({ ...base, tools: ["read", "bash", "ls"] }).triggered, true);
 	assert.equal(evaluateCompletionMutationGuard({ ...base, tools: ["read", "custom_lookup"] }).triggered, true);
 	assert.equal(evaluateCompletionMutationGuard({ ...base, tools: ["read", "write"] }).triggered, true);
-	assert.equal(evaluateCompletionMutationGuard({ ...base, tools: ["read", "grep"], mcpDirectTools: ["github/search"] }).triggered, true);
+	assert.equal(evaluateCompletionMutationGuard({ ...base, tools: ["read", "grep", "mcp__github__search"] }).triggered, true);
 });
 
 test("worker with mutating-capable tools still triggers when no mutation is observed", () => {

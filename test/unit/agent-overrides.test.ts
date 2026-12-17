@@ -236,8 +236,7 @@ describe("builtin agent overrides", () => {
 				defaultContext: "fork",
 				systemPrompt: "Base prompt",
 				skills: ["safe-bash"],
-				tools: ["bash"],
-				mcpDirectTools: ["xcodebuild_list_sims"],
+				tools: ["bash", "mcp__xcodebuild__list_sims"],
 				completionGuard: false,
 			},
 			{
@@ -251,7 +250,6 @@ describe("builtin agent overrides", () => {
 				systemPrompt: "Base prompt",
 				skills: undefined,
 				tools: undefined,
-				mcpDirectTools: undefined,
 				completionGuard: true,
 			},
 		);

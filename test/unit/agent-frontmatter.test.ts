@@ -182,6 +182,35 @@ Validate changes
 	});
 });
 
+describe("agent frontmatter MCP tool normalization", () => {
+	it("normalizes mcp:<server>/<tool> to Pi 1.10 canonical mcp__<server>__<tool> names", () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagents-agent-mcp-tools-"));
+		tempDirs.push(dir);
+		const agentsDir = path.join(dir, ".pi", "agents");
+		fs.mkdirSync(agentsDir, { recursive: true });
+		fs.writeFileSync(path.join(agentsDir, "mcp-user.md"), `---
+name: mcp-user
+description: Uses MCP tools
+tools: read, mcp:github/search_repositories, mcp__docs__lookup, mcp:linear-mcp/list_issues
+---
+
+Use MCP.
+`, "utf-8");
+
+		const agent = discoverAgents(dir, "project").agents.find((candidate) => candidate.name === "mcp-user");
+		assert.ok(agent);
+		assert.deepEqual(agent.tools, [
+			"read",
+			"mcp__github__search_repositories",
+			"mcp__docs__lookup",
+			"mcp__linear_mcp__list_issues",
+		]);
+		const serialized = serializeAgent(agent);
+		assert.match(serialized, /tools: read, mcp__github__search_repositories, mcp__docs__lookup, mcp__linear_mcp__list_issues/);
+		assert.doesNotMatch(serialized, /mcp:/);
+	});
+});
+
 describe("agent frontmatter maxSubagentDepth", () => {
 	it("serializes maxSubagentDepth into agent frontmatter", () => {
 		const agent: AgentConfig = {
