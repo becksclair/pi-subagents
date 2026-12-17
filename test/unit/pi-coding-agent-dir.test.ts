@@ -48,7 +48,7 @@ describe("PI_CODING_AGENT_DIR runtime paths", () => {
 		fs.rmSync(tempDir, { recursive: true, force: true });
 	});
 
-	it("resolves the agent dir dynamically and merges canonical runtime settings over legacy config", () => {
+	it("resolves the agent dir dynamically and loads canonical runtime settings", () => {
 		assert.equal(getAgentDir(), agentDir);
 
 		process.env.PI_CODING_AGENT_DIR = "~";
@@ -61,32 +61,41 @@ describe("PI_CODING_AGENT_DIR runtime paths", () => {
 		assert.equal(getAgentDir(), path.join(os.homedir(), ".pi", "agent"));
 
 		process.env.PI_CODING_AGENT_DIR = agentDir;
-		const configPath = path.join(agentDir, "extensions", "subagent", "config.json");
-		writeFile(configPath, JSON.stringify({ asyncByDefault: true, maxSubagentDepth: 3, childTimeoutMs: 120_000 }));
 		writeFile(path.join(agentDir, "settings.json"), JSON.stringify({
 			subagents: {
-				runtime: { maxSubagentDepth: 4, childTimeoutMs: 360_000 },
+				runtime: { asyncByDefault: true, maxSubagentDepth: 4, childTimeoutMs: 360_000 },
 			},
 		}, null, 2));
 
 		const config = loadConfig();
-		assert.equal(config.asyncByDefault, true, "legacy-only keys remain available during migration");
-		assert.equal(config.maxSubagentDepth, 4, "canonical settings override the legacy file");
+		assert.equal(config.asyncByDefault, true);
+		assert.equal(config.maxSubagentDepth, 4);
 		assert.equal(config.childTimeoutMs, 360_000);
 	});
 
-	it("drops malformed runtime settings instead of letting them poison later execution", () => {
+	it("ignores the removed legacy extension-local config.json", () => {
 		const legacyPath = path.join(agentDir, "extensions", "subagent", "config.json");
 		writeFile(legacyPath, JSON.stringify({
 			asyncByDefault: true,
-			defaultSessionDir: "/safe/sessions",
-			childTimeoutMs: 120_000,
+			defaultSessionDir: "/legacy/sessions",
+			maxSubagentDepth: 3,
 		}));
+		writeFile(path.join(agentDir, "settings.json"), JSON.stringify({
+			subagents: {
+				runtime: { maxSubagentDepth: 2 },
+			},
+		}, null, 2));
+
+		const config = loadConfig();
+		assert.deepEqual(config, { maxSubagentDepth: 2 });
+	});
+
+	it("drops malformed runtime settings instead of letting them poison later execution", () => {
 		writeFile(path.join(agentDir, "settings.json"), JSON.stringify({
 			subagents: {
 				runtime: {
 					asyncByDefault: "yes",
-					defaultSessionDir: 42,
+					defaultSessionDir: "/safe/sessions",
 					childTimeoutMs: "potato",
 					maxSubagentDepth: -1,
 					worktreeSetupHook: { command: "oops" },
@@ -99,9 +108,9 @@ describe("PI_CODING_AGENT_DIR runtime paths", () => {
 		}, null, 2));
 
 		const config = loadConfig();
-		assert.equal(config.asyncByDefault, true, "invalid canonical boolean must not replace valid legacy value");
+		assert.equal(config.asyncByDefault, undefined);
 		assert.equal(config.defaultSessionDir, "/safe/sessions");
-		assert.equal(config.childTimeoutMs, 120_000);
+		assert.equal(config.childTimeoutMs, undefined);
 		assert.equal(config.maxSubagentDepth, undefined);
 		assert.equal(config.worktreeSetupHook, undefined);
 		assert.deepEqual(config.control, { needsAttentionAfterMs: 5000 });

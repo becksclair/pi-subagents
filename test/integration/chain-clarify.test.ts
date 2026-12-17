@@ -8,7 +8,7 @@ interface ClarifyTestModel {
 	id: string;
 	fullId: string;
 	reasoning?: boolean;
-	thinkingLevelMap?: Partial<Record<"off" | "minimal" | "low" | "medium" | "high" | "xhigh", string | null>>;
+	thinkingLevelMap?: Partial<Record<"off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max", string | null>>;
 }
 
 interface ClarifyTestComponent {
@@ -155,6 +155,47 @@ describe("chain clarify model display", { skip: !available ? "pi packages not av
 		component.handleModelSelectorInput("\r");
 
 		assert.equal(component.getEffectiveModel(0), "test/basic-model");
+	});
+
+	it("includes max when a model exposes the Pi 1.10 max level", () => {
+		const component = new ChainClarifyComponent(
+			{ requestRender() {} },
+			{ fg(_key: string, text: string) { return text; } },
+			[{
+				name: "worker",
+				description: "",
+				systemPrompt: "",
+				systemPromptMode: "replace",
+				inheritProjectContext: false,
+				inheritSkills: false,
+				source: "user",
+				filePath: "worker.md",
+				model: "deepseek-v4p1-flash",
+			}],
+			["Task"],
+			"Task",
+			undefined,
+			[{ output: false, outputMode: "inline", reads: false, progress: false, skills: [], model: "deepseek-v4p1-flash" }],
+			[{
+				provider: "fireworks",
+				id: "deepseek-v4p1-flash",
+				fullId: "fireworks/deepseek-v4p1-flash",
+				reasoning: true,
+				thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", xhigh: null, max: "max" },
+			}],
+			"fireworks",
+			[],
+			() => {},
+			"single",
+		);
+
+		component.selectedStep = 0;
+		component.enterThinkingSelector();
+		const rendered = component.renderThinkingSelector().join("\n");
+
+		assert.match(rendered, /high - Deep reasoning/);
+		assert.match(rendered, /max - Maximum reasoning \(max effort\)/);
+		assert.doesNotMatch(rendered, /xhigh/);
 	});
 
 	it("does not expose persistent save shortcuts", () => {

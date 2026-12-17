@@ -1,6 +1,6 @@
 # pi-subagents
 
-A focused Pi extension for child-agent delegation, with a compact cockpit footer.
+A focused Pi 1.10 extension for child-agent delegation, with a compact cockpit footer.
 
 This fork deliberately does **not** try to be a workflow framework. It keeps the useful subagent runtime from `pi-subagents` v0.26, carries the local runtime fixes we rely on, and adds the small UI surface we liked from `pi-flows`.
 
@@ -11,7 +11,8 @@ This fork deliberately does **not** try to be a workflow framework. It keeps the
 - foreground and background execution
 - fresh or forked parent context
 - nested fanout with a bounded depth
-- per-agent model, thinking, skills, tools, and fallback models
+- per-agent model, thinking (including Pi 1.10 `max`), skills, tools, and fallback models
+- Pi 1.10 native MCP tool allowlists (`mcp__<server>__<tool>`)
 - status, interrupt, and resume controls
 - optional worktree isolation
 - structured/file output support
@@ -28,7 +29,7 @@ This fork deliberately does **not** try to be a workflow framework. It keeps the
 Example footer:
 
 ```text
-openai-codex · GPT-5.6 Luna │ ⎇ main │ 3 files +84 -12 │ ▓▓░░░░░░░░ 19.3% │ SUB 2
+fireworks · DeepSeek V4.1 Flash │ ⎇ main │ 3 files +84 -12 │ ▓▓░░░░░░░░ 19.3% │ SUB 2
 ```
 
 ## What it intentionally does not provide
@@ -126,7 +127,7 @@ subagent({ action: "resume", id: "<run-id>", message: "Continue with this clarif
 | `context-builder` | deeper handoff/context assembly |
 | `oracle` | high-context second opinion |
 
-Built-ins inherit the parent model unless overridden. `planner`, `worker`, and `oracle` default to forked context when a launch does not explicitly choose a context mode.
+Built-ins inherit the parent model unless overridden. `planner`, `worker`, and `oracle` default to forked context when a launch does not explicitly choose a context mode. Bundled tool allowlists stick to Pi 1.10 built-in tools (`read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`) plus `intercom`/`contact_supervisor` where coordination is used; external research relies on whatever MCP or shell tooling the environment provides rather than hardcoded pi-web-access tool names.
 
 ## Custom agents
 
@@ -156,7 +157,7 @@ Runtime knobs belong in the Pi user settings under `subagents.runtime`. For exam
 }
 ```
 
-The legacy `~/.pi/agent/extensions/subagent/config.json` is still read as a fallback so an old installation can be migrated without silently losing settings. The extension never creates either file on startup.
+Runtime settings are read only from `~/.pi/agent/settings.json` under `subagents.runtime`. The extension never creates or mutates settings on startup.
 
 Project settings may override built-ins without copying their files:
 
@@ -165,13 +166,25 @@ Project settings may override built-ins without copying their files:
   "subagents": {
     "agentOverrides": {
       "reviewer": {
-        "model": "openai-codex/gpt-5.6-luna",
-        "thinking": "high"
+        "model": "fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214",
+        "thinking": "max"
       }
     }
   }
 }
 ```
+
+### MCP tools
+
+Pi 1.10 ships native MCP support (`builtin:mcp`) configured through `~/.pi/agent/mcp.json` or a trusted project's `.pi/mcp.json`. MCP tools are named canonically as `mcp__<server>__<tool>`, for example `mcp__github__search_repositories`.
+
+List canonical MCP tool names directly in agent `tools:` frontmatter:
+
+```yaml
+tools: read, grep, mcp__github__search_repositories
+```
+
+The shorthand `mcp:<server>/<tool>` is normalized to `mcp__<server>__<tool>` when agent configs are discovered or managed. The extension does not read `mcp-cache.json`, `pi-mcp-adapter` settings, or editor MCP configs.
 
 Creating/updating/deleting project agents or chains through the `subagent` management actions is an **explicit mutation** and may create the corresponding project `.pi` directory. Discovery and ordinary execution do not.
 
@@ -197,11 +210,11 @@ This branch is based on upstream `pi-subagents` v0.26.0 rather than current upst
 Local fixes retained from the previous Asgard installation:
 
 - dynamic fanout pairing is enforced at runtime rather than through provider-hostile schema shapes
-- machine-local `config.json` is ignored
+- runtime config is read only from Pi settings (`subagents.runtime`), not legacy extension-local `config.json`
 - `~/.agents` discovery is non-recursive at the user root
 - child wall-clock timeouts are supported
 
-Additional fork changes include Pi 0.84 compatibility, the cockpit footer, project-root hygiene fixes, and removal of bundled workflow prompt shortcuts.
+Additional fork changes include Pi 1.10 compatibility (`max` thinking, native `mcp__<server>__<tool>` tool names), the cockpit footer, project-root hygiene fixes, and removal of bundled workflow prompt shortcuts.
 
 Validation:
 

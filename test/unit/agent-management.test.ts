@@ -177,6 +177,17 @@ Inspect
 		assert.match(readText(got), /Completion guard: false/);
 	});
 
+	it("normalizes MCP tool shorthand when creating agents", () => {
+		const ctx = { cwd: tempDir, modelRegistry: { getAvailable: () => [] } };
+		const result = handleCreate(
+			{ config: { name: "mcp-tools", description: "MCP tools", scope: "project", tools: "read, mcp:github/search_repositories" } },
+			ctx,
+		);
+		assert.equal(result.isError, false, readText(result));
+		const content = fs.readFileSync(path.join(tempDir, ".pi", "agents", "mcp-tools.md"), "utf-8");
+		assert.match(content, /^tools: read, mcp__github__search_repositories$/m);
+	});
+
 	it("rejects non-boolean completion guard config", () => {
 		const result = handleCreate(
 			{ config: { name: "test-runner", description: "Run tests", scope: "project", completionGuard: "false" } },

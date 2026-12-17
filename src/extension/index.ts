@@ -9,7 +9,6 @@
  * Toggle: async parameter (default: false, configurable via user settings)
  *
  * Runtime config: ~/.pi/agent/settings.json -> subagents.runtime
- * Legacy ~/.pi/agent/extensions/subagent/config.json is read only as a migration fallback.
  */
 
 import * as fs from "node:fs";
@@ -31,7 +30,6 @@ import { registerSlashCommands } from "../slash/slash-commands.ts";
 import { registerPromptTemplateDelegationBridge } from "../slash/prompt-template-bridge.ts";
 import { registerSlashSubagentBridge } from "../slash/slash-bridge.ts";
 import { clearSlashSnapshots, getSlashRenderableSnapshot, resolveSlashMessageDetails, restoreSlashFinalSnapshots, type SlashMessageDetails } from "../slash/slash-live-state.ts";
-import { inspectSubagentStatus } from "../runs/background/run-status.ts";
 import registerSubagentNotify, { type SubagentNotifyDetails } from "../runs/background/notify.ts";
 import { SUBAGENT_CHILD_ENV } from "../runs/shared/pi-args.ts";
 import { formatDuration, shortenPath } from "../shared/formatters.ts";

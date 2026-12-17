@@ -23,14 +23,14 @@ describe("model info helpers", () => {
 	it("keeps the legacy full thinking list for reasoning models without per-level metadata", () => {
 		assert.deepEqual(
 			getSupportedThinkingLevels({ provider: "openai", id: "gpt-5", fullId: "openai/gpt-5", reasoning: true }),
-			["off", "minimal", "low", "medium", "high", "xhigh"],
+			["off", "minimal", "low", "medium", "high", "xhigh", "max"],
 		);
 	});
 
 	it("keeps the legacy full thinking list when older model metadata omits reasoning", () => {
 		assert.deepEqual(
 			getSupportedThinkingLevels({ provider: "openai", id: "gpt-5", fullId: "openai/gpt-5" }),
-			["off", "minimal", "low", "medium", "high", "xhigh"],
+			["off", "minimal", "low", "medium", "high", "xhigh", "max"],
 		);
 	});
 
@@ -41,9 +41,22 @@ describe("model info helpers", () => {
 				id: "deepseek-v4-pro",
 				fullId: "deepseek/deepseek-v4-pro",
 				reasoning: true,
-				thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", xhigh: "max" },
+				thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", xhigh: "max", max: "max" },
 			}),
-			["off", "high", "xhigh"],
+			["off", "high", "xhigh", "max"],
+		);
+	});
+
+	it("supports the Pi 1.10 max thinking level", () => {
+		assert.deepEqual(
+			getSupportedThinkingLevels({
+				provider: "fireworks",
+				id: "deepseek-v4p1-flash",
+				fullId: "fireworks/deepseek-v4p1-flash",
+				reasoning: true,
+				thinkingLevelMap: { minimal: null, low: null, medium: null, high: "high", xhigh: null, max: "max" },
+			}),
+			["off", "high", "max"],
 		);
 	});
 

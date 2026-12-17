@@ -762,8 +762,6 @@ async function runSingleStep(
 			extensions: step.extensions,
 			systemPrompt: step.systemPrompt,
 			systemPromptMode: step.systemPromptMode,
-			mcpDirectTools: step.mcpDirectTools,
-			cwd: step.cwd ?? ctx.cwd,
 			promptFileStem: step.agent,
 			intercomSessionName: ctx.childIntercomTarget,
 			orchestratorIntercomTarget: ctx.orchestratorIntercomTarget,
@@ -817,7 +815,6 @@ async function runSingleStep(
 				task: taskForCompletionGuard,
 				messages: run.messages,
 				tools: step.tools,
-				mcpDirectTools: step.mcpDirectTools,
 			})
 			: undefined;
 		const completionGuardTriggered = completionGuard?.triggered === true && !run.observedMutationAttempt;
@@ -1600,7 +1597,7 @@ async function runSubagent(config: SubagentRunConfig): Promise<void> {
 				continue;
 			}
 
-			const dynamicSteps = materialized.parallel.map((task, itemIndex) => ({
+			const dynamicSteps = materialized.parallel.map((task) => ({
 				...step.parallel,
 				task: task.task ?? step.parallel.task,
 				label: task.label ?? step.parallel.label,

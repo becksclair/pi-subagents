@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Creates implementation plans from context and requirements
-tools: read, grep, find, ls, write, intercom
+tools: read, grep, find, ls, write, intercom, contact_supervisor
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true
